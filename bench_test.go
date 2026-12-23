@@ -1,14 +1,12 @@
 package tbcd
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 func BenchmarkCodec(b *testing.B) {
 	for _, field := range []struct{ name, digits string }{
 		{"IMSI15", "001010123456789"},
-		{"AddressString40", strings.Repeat("1234567890", 4)},
+		// TS 29.002 §17.7.8 allows 20 octets, one for the type of address.
+		{"AddressString38", "12345678901234567890123456789012345678"},
 		{"SMSAddress20", "12345678901234567890"},
 	} {
 		raw, err := Encode(field.digits)

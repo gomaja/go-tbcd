@@ -30,7 +30,7 @@ func TestSMSSemioctetDecodeVectors(t *testing.T) {
 		{"no fill limit even dst repeated", []byte{0x10, 0x32, 0x54, 0x76, 0x98}, "012345"},
 		// Source TestDecode/"no fill limit odd dst" gives ErrMissingFill.
 		// Address.UnmarshalBinary in encoding/tpdu/address.go instead makes
-		// room for l+1 digits, then truncates to l (TS 23.040 V20.0.0 §9.1.2.5).
+		// room for l+1 digits, then truncates to l (TS 23.040 V20.1.0 §9.1.2.5).
 		// DecodeDigits likewise ignores the high half-octet for l=5.
 		{"no fill limit odd dst", []byte{0x10, 0x32, 0x54, 0x76}, "01234"},
 	} {

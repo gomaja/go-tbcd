@@ -36,9 +36,14 @@ a filler that a digit follows differently, and the decoders offer both:
 | `21 ff 43` (filler octet in the middle) | `ErrMisplacedFiller` | `"1234"` |
 | `21 f3 ff` (trailing filler octet) | `"123"` | `"123"` |
 
-- By default the decoders are strict, as MAP needs: a filler may only follow
-  the last digit. `Decode` accepts trailing filler octets, which fixed-size
-  fields such as GroupId carry, and drops them.
+- For ordinary MAP fields such as IMSI, IMEI and the digits of an AddressString
+  (TS 29.002 §17.7.8), use `ValidateCanonical(b)` before `Decode(b)` to check
+  the encoding. Only an odd digit count allows a single final high-nibble
+  filler. A digit after a filler gives `ErrMisplacedFiller`. Otherwise,
+  trailing `0xFF` octets give `ErrFillerOctet`. Empty input is canonical.
+  Check field lengths and digit restrictions separately.
+- For a fixed-width GroupId (TS 29.002 §17.7.1), use `Decode(b)` directly.
+  It drops trailing `0xFF` padding and rejects a digit after a filler.
 - `SkipInteriorFill` skips a filler anywhere, as TS 23.040 has an SMS receiver
   do.
 - `DecodeDigits(b, n)` decodes n digits from the first (n+1)/2 octets, as an
@@ -55,14 +60,18 @@ s, err := tbcd.DecodeDigits(field[2:], int(field[0]), tbcd.SkipInteriorFill()) /
 
 | Field | Call |
 | --- | --- |
-| MAP TBCD-STRING, digits of an AddressString | `Decode(b)` |
+| MAP IMSI, IMEI, digits of an AddressString | `ValidateCanonical(b)` then `Decode(b)` |
+| Fixed-width MAP GroupId | `Decode(b)` |
 | TS 23.040 TP-OA, TP-DA, TP-RA with a semi-octet address (an alphanumeric one, type of number 101, is in the GSM 7 bit alphabet instead) | `DecodeDigits(b, addressLength, SkipInteriorFill())` |
 | SC address in front of a PDU-mode TPDU | `Decode(b, SkipInteriorFill())` |
 
-`AppendEncode` and `AppendDecode` append to a caller's buffer and allocate only
-to grow it. Errors wrap `ErrInvalidCharacter`, `ErrMisplacedFiller`,
-`ErrShortInput` or `ErrNegativeCount` and name the position; match them with
-`errors.Is`.
+`ValidateCanonical` allocates nothing on success.
+
+`AppendEncode` and `AppendDecode` append to the caller's buffer `dst`.
+A successful call allocates only to grow dst.
+
+Use `errors.Is` to match `ErrInvalidCharacter`, `ErrMisplacedFiller`,
+`ErrFillerOctet`, `ErrShortInput` or `ErrNegativeCount`.
 
 ## Specifications
 

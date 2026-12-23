@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// TS 29.002 V19.1.0 §17.7.8 and TS 24.008 V20.1.0 §10.5.4.7,
+// TS 29.002 V19.1.0 §17.7.8 and TS 24.008 V20.2.0 §10.5.4.7,
 // Table 10.5.118 define this mapping. The model never uses codec helpers.
 const modelAlphabet = "0123456789*#abc"
 
@@ -34,7 +34,7 @@ func modelEncode(s string) ([]byte, error) {
 }
 
 // Expand first, then apply filler and count rules as slice operations. SMS
-// tolerances follow TS 23.040 V20.0.0 §§9.1.2.3 and 9.1.2.5.
+// tolerances follow TS 23.040 V20.1.0 §§9.1.2.3 and 9.1.2.5.
 func modelExpand(src []byte) []byte {
 	digits := make([]byte, 0, 2*len(src))
 	for _, o := range src {
@@ -94,7 +94,7 @@ func sameError(t testing.TB, got, want error) {
 	if want == nil {
 		return
 	}
-	for _, sentinel := range []error{ErrInvalidCharacter, ErrMisplacedFiller, ErrShortInput, ErrNegativeCount} {
+	for _, sentinel := range []error{ErrInvalidCharacter, ErrMisplacedFiller, ErrFillerOctet, ErrShortInput, ErrNegativeCount} {
 		if errors.Is(got, sentinel) != errors.Is(want, sentinel) {
 			t.Fatalf("error %v: errors.Is(%v) disagrees with %v", got, sentinel, want)
 		}
@@ -140,17 +140,7 @@ func checkDigitsModel(t testing.TB, raw []byte, n int, skip bool) {
 	}
 }
 
-func TestReferenceModelExhaustive(t *testing.T) {
-	total := 0
-	check := func(raw []byte) {
-		for _, skip := range []bool{false, true} {
-			checkDecodeModel(t, raw, skip)
-			for n := 0; n <= 5; n++ {
-				checkDigitsModel(t, raw, n, skip)
-			}
-		}
-		total++
-	}
+func forEachShortInput(check func([]byte)) {
 	check(nil)
 	for a := 0; a < 256; a++ {
 		check([]byte{byte(a)})
@@ -158,7 +148,58 @@ func TestReferenceModelExhaustive(t *testing.T) {
 			check([]byte{byte(a), byte(b)})
 		}
 	}
+}
+
+func TestReferenceModelExhaustive(t *testing.T) {
+	total := 0
+	forEachShortInput(func(raw []byte) {
+		for _, skip := range []bool{false, true} {
+			checkDecodeModel(t, raw, skip)
+			for n := 0; n <= 5; n++ {
+				checkDigitsModel(t, raw, n, skip)
+			}
+		}
+		total++
+	})
 	t.Logf("compared %d byte strings in both modes and digit counts 0..5", total)
+}
+
+// Use the public round trip as the definition of canonical TBCD.
+func canonicalError(t testing.TB, raw []byte) error {
+	t.Helper()
+	digits, err := Decode(raw)
+	if err != nil {
+		return err
+	}
+	encoded, err := Encode(digits)
+	if err != nil {
+		t.Fatalf("Encode(%q) after Decode(%x): %v", digits, raw, err)
+	}
+	if !bytes.Equal(encoded, raw) {
+		return ErrFillerOctet
+	}
+	return nil
+}
+
+func TestValidateCanonicalExhaustive(t *testing.T) {
+	var canonical, padded, misplaced int
+	forEachShortInput(func(raw []byte) {
+		err := ValidateCanonical(raw)
+		sameError(t, err, canonicalError(t, raw))
+		switch {
+		case err == nil:
+			canonical++
+		case errors.Is(err, ErrFillerOctet):
+			padded++
+		case errors.Is(err, ErrMisplacedFiller):
+			misplaced++
+		default:
+			t.Fatalf("ValidateCanonical(%x): unexpected error %v", raw, err)
+		}
+	})
+	if canonical != 54_241 || padded != 242 || misplaced != 11_310 {
+		t.Fatalf("canonical, padded, misplaced = %d, %d, %d; want 54241, 242, 11310", canonical, padded, misplaced)
+	}
 }
 
 func checkValidString(t testing.TB, s string) {
