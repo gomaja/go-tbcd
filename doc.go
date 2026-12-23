@@ -1,7 +1,8 @@
 // Package tbcd encodes and decodes TBCD digit strings: the TBCD-STRING of
 // 3GPP TS 29.002 (MAP), used for IMSI, IMEI, IMEISV and the digits of an
 // AddressString, and the semi-octet representation of 3GPP TS 23.040 (SMS),
-// used for the address fields of a TPDU and for the SC address.
+// used for the semi-octet address fields of a TPDU (not alphanumeric addresses,
+// which use GSM 7-bit coding) and for the SC address.
 //
 // The governing text of TS 29.002 is V19.1.0 §17.7.8 (MAP-CommonDataTypes):
 //
