@@ -66,6 +66,16 @@ func FuzzEncode(f *testing.F) {
 	})
 }
 
+func FuzzValidateCanonical(f *testing.F) {
+	for _, raw := range codecSeeds {
+		f.Add(raw)
+	}
+	f.Add([]byte{0xf1, 0x32, 0xff})
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		sameError(t, ValidateCanonical(raw), canonicalError(t, raw))
+	})
+}
+
 func FuzzDecode(f *testing.F) {
 	for _, raw := range codecSeeds {
 		for _, skip := range []bool{false, true} {

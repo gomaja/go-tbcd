@@ -1,15 +1,13 @@
 # Standards and scope
 
-Versions checked on **2026-10-15** against the 3GPP specification archive, the
-release trees under [Specs/latest](https://www.3gpp.org/ftp/Specs/latest/) and
-the 3GPP portal records, which agree. The latest published version of each
-document is the one listed.
+Versions checked on **2026-12-23** against the 3GPP specification archive
+and the 3GPP portal records, which agree.
 
 | Document | Version | Clauses used | Archive | Portal |
 | --- | --- | --- | --- | --- |
 | 3GPP TS 29.002, *Mobile Application Part (MAP) specification* | V19.1.0 | §17.7.8 TBCD-STRING, AddressString; §17.7.1 GroupId, Long-GroupId, VoiceGroupCallData, VoiceBroadcastData | [29.002](https://www.3gpp.org/ftp/Specs/archive/29_series/29.002/) | [1585](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=1585) |
-| 3GPP TS 23.040, *Technical realization of the Short Message Service (SMS)* | V20.0.0 | §9.1.2.3 Semi-octet representation; §9.1.2.5 Address fields | [23.040](https://www.3gpp.org/ftp/Specs/archive/23_series/23.040/) | [747](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=747) |
-| 3GPP TS 24.008, *Mobile radio interface Layer 3 specification; Core network protocols; Stage 3* | V20.1.0 | §10.5.4.7 Called party BCD number, Table 10.5.118 | [24.008](https://www.3gpp.org/ftp/Specs/archive/24_series/24.008/) | [1015](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=1015) |
+| 3GPP TS 23.040, *Technical realization of the Short Message Service (SMS)* | V20.1.0 | §9.1.2.3 Semi-octet representation; §9.1.2.5 Address fields | [23.040](https://www.3gpp.org/ftp/Specs/archive/23_series/23.040/) | [747](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=747) |
+| 3GPP TS 24.008, *Mobile radio interface Layer 3 specification; Core network protocols; Stage 3* | V20.2.0 | §10.5.4.7 Called party BCD number, Table 10.5.118 | [24.008](https://www.3gpp.org/ftp/Specs/archive/24_series/24.008/) | [1015](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=1015) |
 
 ## Rules and where the code applies them
 
@@ -30,9 +28,10 @@ within the last octet are fill bits and shall always be set to "1111""; TS
 24.008 §10.5.4.7 NOTE 2 fills "bits 5 to 8 of the last octet" with "an end
 mark coded as "1111"". `Encode` and `AppendEncode` write it.
 
-**Strict decoding.** TS 29.002 has a filler only after the last of an odd
-number of digits. `Decode`, `AppendDecode` and `DecodeDigits` reject a filler
-that a digit follows, by default, rather than guess what the string means.
+**Canonical encoding.** `ValidateCanonical` enforces TS 29.002 §17.7.8 for
+ordinary TBCD-STRING values. Only the high nibble of the final octet may
+hold a filler. A digit after a filler gives `ErrMisplacedFiller`, as in
+default decoding. Otherwise, trailing filler octets give `ErrFillerOctet`.
 
 **Filler octets.** A GroupId (TS 29.002 §17.7.1, `TBCD-STRING (SIZE (3))`)
 uses "the TBCD filler (1111) ... to fill unused half octets" when it has

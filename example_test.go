@@ -37,7 +37,7 @@ func ExampleDecode() {
 
 func ExampleDecode_skipInteriorFill() {
 	// An SC address has an octet count; decode its complete digit field.
-	// TS 23.040 V20.0.0 §9.1.2.3 has receivers skip interior fill.
+	// TS 23.040 V20.1.0 §9.1.2.3 has receivers skip interior fill.
 	digits, err := tbcd.Decode([]byte{0x21, 0x4f, 0x65}, tbcd.SkipInteriorFill())
 	fmt.Printf("%s; %v\n", digits, err)
 	// Output: 12456; <nil>
@@ -45,7 +45,7 @@ func ExampleDecode_skipInteriorFill() {
 
 func ExampleDecodeDigits() {
 	// TP-DA: Address-Length 3, Type-of-Address 0x81, two digit octets.
-	// TS 23.040 V20.0.0 §9.1.2.5 excludes the unused last half-octet:
+	// TS 23.040 V20.1.0 §9.1.2.5 excludes the unused last half-octet:
 	// its received value 0xa carries no digit and is ignored.
 	tpDA := []byte{3, 0x81, 0x21, 0xa3}
 	digits, err := tbcd.DecodeDigits(tpDA[2:], int(tpDA[0]), tbcd.SkipInteriorFill())

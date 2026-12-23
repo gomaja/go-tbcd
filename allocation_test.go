@@ -38,6 +38,7 @@ func TestAllocations(t *testing.T) {
 			dst := make([]byte, 7, 7+len(s))
 			copy(dst, "prefix:")
 			cases := []allocCase{
+				{"ValidateCanonical", 0, func() { resultError = ValidateCanonical(raw) }},
 				{"Encode", 1, func() { resultBytes, resultError = Encode(s) }},
 				{"AppendEncode", 0, func() { resultBytes, resultError = AppendEncode(dst, s) }},
 			}
